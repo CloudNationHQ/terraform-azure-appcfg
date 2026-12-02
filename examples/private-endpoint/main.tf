@@ -84,14 +84,6 @@ module "app_configuration" {
           role_definition_name = "App Configuration Data Owner"
         }
       }
-
-      features = {
-        dark_mode = {
-          name        = "DarkMode"
-          description = "enables dark mode for all users"
-          enabled     = true
-        }
-      }
     }
   }
 

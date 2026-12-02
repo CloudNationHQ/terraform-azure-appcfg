@@ -25,20 +25,21 @@ variable "app_configurations" {
     })), {})
     tags = optional(map(string))
     private_endpoints = optional(map(object({
-      name                              = optional(string)
-      subnet_resource_id                = string
-      subresource_name                  = optional(string)
-      private_dns_zone_resource_ids     = optional(list(string))
-      private_dns_zone_group_name       = optional(string, "default")
-      custom_network_interface_name     = optional(string)
-      tags                              = optional(map(string))
-      private_service_connection_name   = optional(string)
-      private_connection_resource_alias = optional(string)
-      is_manual_connection              = optional(bool, false)
-      request_message                   = optional(string)
+      name                            = optional(string)
+      location                        = optional(string)
+      resource_group_name             = optional(string)
+      subnet_resource_id              = string
+      subresource_name                = optional(string)
+      private_dns_zone_resource_ids   = optional(list(string))
+      private_dns_zone_group_name     = optional(string, "default")
+      custom_network_interface_name   = optional(string)
+      tags                            = optional(map(string))
+      private_service_connection_name = optional(string)
+      is_manual_connection            = optional(bool, false)
+      request_message                 = optional(string)
       ip_configurations = optional(map(object({
         name               = optional(string)
-        private_ip_address = optional(string)
+        private_ip_address = string
         member_name        = optional(string)
         subresource_name   = optional(string)
       })))

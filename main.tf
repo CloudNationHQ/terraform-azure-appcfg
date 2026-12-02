@@ -69,15 +69,19 @@ resource "azurerm_private_endpoint" "this" {
   }
 
   resource_group_name = coalesce(
-    var.app_configurations[each.value.config_key].resource_group_name, var.resource_group_name
+    each.value.pe.resource_group_name,
+    var.app_configurations[each.value.config_key].resource_group_name,
+    var.resource_group_name
   )
 
   location = coalesce(
-    var.app_configurations[each.value.config_key].location, var.location
+    each.value.pe.location,
+    var.app_configurations[each.value.config_key].location,
+    var.location
   )
 
   name = coalesce(
-    each.value.pe.name, each.value.pe_key
+    each.value.pe.name, "${each.value.config_key}-${each.value.pe_key}"
   )
 
   subnet_id                     = each.value.pe.subnet_resource_id
@@ -92,15 +96,14 @@ resource "azurerm_private_endpoint" "this" {
       each.value.pe.private_service_connection_name, "${each.value.pe_key}-connection"
     )
 
-    is_manual_connection              = each.value.pe.is_manual_connection
-    private_connection_resource_id    = each.value.pe.private_connection_resource_alias != null ? null : azurerm_app_configuration.this[each.value.config_key].id
-    private_connection_resource_alias = each.value.pe.private_connection_resource_alias
-    subresource_names                 = [coalesce(each.value.pe.subresource_name, "configurationStores")]
-    request_message                   = each.value.pe.request_message
+    is_manual_connection           = each.value.pe.is_manual_connection
+    private_connection_resource_id = azurerm_app_configuration.this[each.value.config_key].id
+    subresource_names              = [coalesce(each.value.pe.subresource_name, "configurationStores")]
+    request_message                = each.value.pe.request_message
   }
 
   dynamic "private_dns_zone_group" {
-    for_each = each.value.pe.private_dns_zone_resource_ids != null ? { "this" = each.value.pe.private_dns_zone_resource_ids } : {}
+    for_each = try(length(each.value.pe.private_dns_zone_resource_ids), 0) > 0 ? { "this" = each.value.pe.private_dns_zone_resource_ids } : {}
 
     content {
       name                 = each.value.pe.private_dns_zone_group_name
@@ -112,7 +115,7 @@ resource "azurerm_private_endpoint" "this" {
     for_each = each.value.pe.ip_configurations != null ? each.value.pe.ip_configurations : {}
 
     content {
-      name               = ip_configuration.value.name
+      name               = coalesce(ip_configuration.value.name, ip_configuration.key)
       private_ip_address = ip_configuration.value.private_ip_address
       member_name        = ip_configuration.value.member_name
       subresource_name   = ip_configuration.value.subresource_name
@@ -189,7 +192,8 @@ resource "azurerm_app_configuration_feature" "this" {
   }
 
   # features are written via the data plane: the role assignment and the private
-  # endpoint (including its dns record) must exist first when the store is private
+  # endpoint (including its dns zone group, when configured) must exist first when
+  # the store is private
   depends_on = [
     azurerm_role_assignment.this,
     azurerm_private_endpoint.this

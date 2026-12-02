@@ -1,1 +1,1 @@
-This example illustrates the private endpoint setup, where the store is only reachable privately and features are created after the private endpoint and its dns record exist.
+This example illustrates the private endpoint setup, where the store is only reachable privately. It deliberately creates no features or keys: those are written through the data plane, so applying them needs a machine that can resolve the private dns zone and reach the private endpoint.
