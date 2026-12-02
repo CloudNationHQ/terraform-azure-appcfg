@@ -6,6 +6,10 @@ This terraform module simplifies the process of creating and managing app config
 
 Supports both standard key-value pairs and secure key vault references for sensitive configuration data.
 
+Optional private endpoints per app configuration. Features are created only after the private endpoint, and after its private dns zone group when one is configured through `private_dns_zone_resource_ids`. Features and keys are written through the data plane, so Terraform has to run from a network that can resolve and reach the private endpoint.
+
+When using the `modules/keys` submodule with a private store, add `depends_on = [module.app_configuration]` so the keys are created after the private endpoint as well.
+
 Utilization of terratest for robust validation.
 
 <!-- BEGIN_TF_DOCS -->
@@ -21,7 +25,7 @@ The following requirements are needed by this module:
 
 The following providers are used by this module:
 
-- <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) (~> 5.0)
+- <a name="provider_azurerm"></a> [azurerm](#provider\_azurerm) (5.15.0)
 
 ## Resources
 
@@ -29,6 +33,7 @@ The following resources are used by this module:
 
 - [azurerm_app_configuration.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/app_configuration) (resource)
 - [azurerm_app_configuration_feature.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/app_configuration_feature) (resource)
+- [azurerm_private_endpoint.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/private_endpoint) (resource)
 - [azurerm_role_assignment.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/resources/role_assignment) (resource)
 - [azurerm_client_config.this](https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs/data-sources/client_config) (data source)
 
@@ -67,6 +72,26 @@ map(object({
       location = string
     })), {})
     tags = optional(map(string))
+    private_endpoints = optional(map(object({
+      name                            = optional(string)
+      location                        = optional(string)
+      resource_group_name             = optional(string)
+      subnet_resource_id              = string
+      subresource_name                = optional(string)
+      private_dns_zone_resource_ids   = optional(list(string))
+      private_dns_zone_group_name     = optional(string, "default")
+      custom_network_interface_name   = optional(string)
+      tags                            = optional(map(string))
+      private_service_connection_name = optional(string)
+      is_manual_connection            = optional(bool, false)
+      request_message                 = optional(string)
+      ip_configurations = optional(map(object({
+        name               = optional(string)
+        private_ip_address = string
+        member_name        = optional(string)
+        subresource_name   = optional(string)
+      })))
+    })), {})
     role_assignments = optional(map(object({
       name                                   = optional(string)
       scope                                  = optional(string)
@@ -149,6 +174,10 @@ Description: Contains configuration for app configurations.
 ### <a name="output_features"></a> [features](#output\_features)
 
 Description: Contains app configuration features.
+
+### <a name="output_private_endpoints"></a> [private\_endpoints](#output\_private\_endpoints)
+
+Description: Contains all private endpoints of the app configurations.
 
 ### <a name="output_role_assignments"></a> [role\_assignments](#output\_role\_assignments)
 
